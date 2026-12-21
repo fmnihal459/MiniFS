@@ -1,0 +1,28 @@
+
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Generated virtual disk
+storage/*.img
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Compiled C files
+*.o
+*.exe
+
+# VS Code local settings
+.vscode/
+
+# Compiled MiniFS test programs
+/filesystem/test_config
+/filesystem/test_superblock
+/filesystem/test_disk
+/filesystem/test_read_superblock
