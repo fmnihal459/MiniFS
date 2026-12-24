@@ -2,6 +2,7 @@
 
 #include "fs_disk.h"
 #include "fs_superblock.h"
+#include "fs_bitmap.h"
 
 int main(void)
 {
@@ -27,5 +28,17 @@ int main(void)
 
     printf("Superblock initialized successfully!\n");
 
+
+    printf("Initializing bitmap...\n");
+
+    if (fs_initialize_bitmap(path) != 0)
+    {
+        printf("Bitmap initialization failed!\n");
+        return 1;
+    }
+
+    printf("Bitmap initialized successfully!\n");
+
     return 0;
 }
+

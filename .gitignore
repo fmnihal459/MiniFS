@@ -26,3 +26,6 @@ storage/*.img
 /filesystem/test_superblock
 /filesystem/test_disk
 /filesystem/test_read_superblock
+/filesystem/test_bitmap
+/filesystem/test_allocator
+/filesystem/test_free_blocks

@@ -96,3 +96,50 @@ int fs_read_superblock(const char *path, FSSuperblock *sb)
 
     return 0;
 }
+
+int fs_update_free_blocks(const char *path, int change)
+{
+    if (change != -1 && change != 1)
+        return -1;
+
+    FSSuperblock sb;
+
+    if (fs_read_superblock(path, &sb) != 0)
+        return -1;
+
+    if (change == -1 && sb.free_blocks == 0)
+        return -1;
+
+    if (change == 1 && sb.free_blocks >= sb.data_block_count)
+        return -1;
+
+    if (change == -1)
+        sb.free_blocks--;
+    else
+        sb.free_blocks++;
+
+    FILE *disk = fopen(path, "r+b");
+
+    if (disk == NULL)
+    {
+        perror("Failed to open virtual disk");
+        return -1;
+    }
+
+    if (fseek(disk, 0, SEEK_SET) != 0)
+    {
+        fclose(disk);
+        return -1;
+    }
+
+    if (fwrite(&sb, sizeof(sb), 1, disk) != 1)
+    {
+        fclose(disk);
+        return -1;
+    }
+
+    if (fclose(disk) != 0)
+        return -1;
+
+    return 0;
+}

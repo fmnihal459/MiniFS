@@ -48,5 +48,6 @@ _Static_assert(sizeof(FSSuperblock) == 128,
 
 int fs_write_superblock(const char *path);
 int fs_read_superblock(const char *path, FSSuperblock *sb);
+int fs_update_free_blocks(const char *path, int change);
 
 #endif
