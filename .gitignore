@@ -29,3 +29,4 @@ storage/*.img
 /filesystem/test_bitmap
 /filesystem/test_allocator
 /filesystem/test_free_blocks
+/filesystem/test_inode
