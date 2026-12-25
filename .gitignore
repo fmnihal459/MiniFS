@@ -30,3 +30,4 @@ storage/*.img
 /filesystem/test_allocator
 /filesystem/test_free_blocks
 /filesystem/test_inode
+/filesystem/test_directory

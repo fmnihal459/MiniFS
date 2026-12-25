@@ -1,0 +1,303 @@
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <limits.h>
+#include <time.h>
+
+#include "fs_directory.h"
+#include "fs_inode.h"
+#include "fs_bitmap.h"
+#include "fs_config.h"
+
+#define FS_ENTRIES_PER_BLOCK (FS_BLOCK_SIZE / sizeof(FSDirectoryEntry))
+
+static int fs_initialize_directory_block(const char *path,
+                                         uint32_t block_num)
+{
+    FILE *disk = fopen(path, "r+b");
+
+    if (disk == NULL)
+        return -1;
+
+    FSDirectoryEntry entries[FS_ENTRIES_PER_BLOCK];
+
+    for (uint32_t i = 0; i < FS_ENTRIES_PER_BLOCK; i++)
+    {
+        entries[i].inode_num = UINT32_MAX;
+        memset(entries[i].name, 0, sizeof(entries[i].name));
+    }
+
+    long offset = (long)block_num * FS_BLOCK_SIZE;
+
+    if (fseek(disk, offset, SEEK_SET) != 0)
+    {
+        fclose(disk);
+        return -1;
+    }
+
+    if (fwrite(entries, sizeof(entries), 1, disk) != 1)
+    {
+        fclose(disk);
+        return -1;
+    }
+
+    if (fclose(disk) != 0)
+        return -1;
+
+    return 0;
+}
+
+int fs_add_directory_entry(const char *path,
+                           uint32_t parent_inode,
+                           const char *name,
+                           uint32_t child_inode)
+{
+    if (name == NULL || name[0] == '\0' ||
+        strlen(name) > FS_MAX_FILENAME ||
+        strchr(name, '/') != NULL ||
+        parent_inode >= FS_INODE_COUNT ||
+        child_inode >= FS_INODE_COUNT)
+        return -1;
+
+    FSInode parent, child;
+
+    if (fs_read_inode(path, parent_inode, &parent) != 0 ||
+        fs_read_inode(path, child_inode, &child) != 0)
+        return -1;
+
+    if (parent.type != FS_TYPE_DIRECTORY ||
+        child.type == FS_TYPE_FREE)
+        return -1;
+
+    uint32_t total_slots = parent.size / sizeof(FSDirectoryEntry);
+    uint32_t slot = total_slots;
+
+    /* Search existing entries */
+    for (uint32_t i = 0; i < total_slots; i++)
+    {
+        uint32_t block_index = i / FS_ENTRIES_PER_BLOCK;
+        uint32_t entry_index = i % FS_ENTRIES_PER_BLOCK;
+
+        if (block_index >= FS_DIRECT_POINTERS)
+            return -1;
+
+        FSDirectoryEntry entry;
+
+        long offset = (long)parent.direct[block_index] * FS_BLOCK_SIZE +
+                      entry_index * sizeof(FSDirectoryEntry);
+
+        FILE *disk = fopen(path, "rb");
+
+        if (disk == NULL)
+            return -1;
+
+        if (parent.direct[block_index] == 0 ||
+            fseek(disk, offset, SEEK_SET) != 0 ||
+            fread(&entry, sizeof(entry), 1, disk) != 1)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        fclose(disk);
+
+        if (entry.inode_num != UINT32_MAX &&
+            strcmp(entry.name, name) == 0)
+            return -1;
+
+        if (entry.inode_num == UINT32_MAX && slot == total_slots)
+            slot = i;
+    }
+
+    uint32_t block_index = slot / FS_ENTRIES_PER_BLOCK;
+    uint32_t entry_index = slot % FS_ENTRIES_PER_BLOCK;
+
+    if (block_index >= FS_DIRECT_POINTERS)
+        return -1;
+
+    /* Allocate a new block if needed */
+    if (parent.direct[block_index] == 0)
+    {
+        uint32_t new_block;
+
+        if (fs_allocate_block(path, &new_block) != 0)
+            return -1;
+
+        if (fs_initialize_directory_block(path, new_block) != 0)
+        {
+            fs_free_block(path, new_block);
+            return -1;
+        }
+
+        parent.direct[block_index] = new_block;
+    }
+
+    /* Prepare directory entry */
+    FSDirectoryEntry new_entry = {0};
+
+    new_entry.inode_num = child_inode;
+    strcpy(new_entry.name, name);
+
+    long offset = (long)parent.direct[block_index] * FS_BLOCK_SIZE +
+                  entry_index * sizeof(FSDirectoryEntry);
+
+    FILE *disk = fopen(path, "r+b");
+
+    if (disk == NULL)
+        return -1;
+
+    if (fseek(disk, offset, SEEK_SET) != 0 ||
+        fwrite(&new_entry, sizeof(new_entry), 1, disk) != 1)
+    {
+        fclose(disk);
+        return -1;
+    }
+
+    if (fclose(disk) != 0)
+        return -1;
+
+    if (slot == total_slots)
+        parent.size += sizeof(FSDirectoryEntry);
+
+    parent.modified_at = (uint64_t)time(NULL);
+
+    if (fs_write_inode(path, parent_inode, &parent) != 0)
+        return -1;
+
+    return 0;
+}
+
+int fs_find_directory_entry(const char *path,
+                            uint32_t parent_inode,
+                            const char *name,
+                            uint32_t *inode_out)
+{
+    if (name == NULL || name[0] == '\0' ||
+        parent_inode >= FS_INODE_COUNT ||
+        inode_out == NULL)
+        return -1;
+
+    FSInode parent;
+
+    if (fs_read_inode(path, parent_inode, &parent) != 0)
+        return -1;
+
+    if (parent.type != FS_TYPE_DIRECTORY)
+        return -1;
+
+    uint32_t total_slots = parent.size / sizeof(FSDirectoryEntry);
+
+    FILE *disk = fopen(path, "rb");
+
+    if (disk == NULL)
+        return -1;
+
+    for (uint32_t i = 0; i < total_slots; i++)
+    {
+        uint32_t block_index = i / FS_ENTRIES_PER_BLOCK;
+        uint32_t entry_index = i % FS_ENTRIES_PER_BLOCK;
+
+        if (block_index >= FS_DIRECT_POINTERS ||
+            parent.direct[block_index] == 0)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        FSDirectoryEntry entry;
+
+        long offset = (long)parent.direct[block_index] * FS_BLOCK_SIZE +
+                      entry_index * sizeof(FSDirectoryEntry);
+
+        if (fseek(disk, offset, SEEK_SET) != 0 ||
+            fread(&entry, sizeof(entry), 1, disk) != 1)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        if (entry.inode_num != UINT32_MAX &&
+            strcmp(entry.name, name) == 0)
+        {
+            *inode_out = entry.inode_num;
+            fclose(disk);
+            return 0;
+        }
+    }
+
+    fclose(disk);
+    return -1;
+}
+
+int fs_remove_directory_entry(const char *path,
+                              uint32_t parent_inode,
+                              const char *name)
+{
+    if (name == NULL || name[0] == '\0' ||
+        parent_inode >= FS_INODE_COUNT)
+        return -1;
+
+    FSInode parent;
+
+    if (fs_read_inode(path, parent_inode, &parent) != 0)
+        return -1;
+
+    if (parent.type != FS_TYPE_DIRECTORY)
+        return -1;
+
+    uint32_t total_slots = parent.size / sizeof(FSDirectoryEntry);
+
+    FILE *disk = fopen(path, "r+b");
+
+    if (disk == NULL)
+        return -1;
+
+    for (uint32_t i = 0; i < total_slots; i++)
+    {
+        uint32_t block_index = i / FS_ENTRIES_PER_BLOCK;
+        uint32_t entry_index = i % FS_ENTRIES_PER_BLOCK;
+
+        if (block_index >= FS_DIRECT_POINTERS ||
+            parent.direct[block_index] == 0)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        FSDirectoryEntry entry;
+
+        long offset = (long)parent.direct[block_index] * FS_BLOCK_SIZE +
+                      entry_index * sizeof(FSDirectoryEntry);
+
+        if (fseek(disk, offset, SEEK_SET) != 0 ||
+            fread(&entry, sizeof(entry), 1, disk) != 1)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        if (entry.inode_num != UINT32_MAX &&
+            strcmp(entry.name, name) == 0)
+        {
+            entry.inode_num = UINT32_MAX;
+            memset(entry.name, 0, sizeof(entry.name));
+
+            if (fseek(disk, offset, SEEK_SET) != 0 ||
+                fwrite(&entry, sizeof(entry), 1, disk) != 1)
+            {
+                fclose(disk);
+                return -1;
+            }
+
+            if (fclose(disk) != 0)
+                return -1;
+
+            parent.modified_at = (uint64_t)time(NULL);
+
+            return fs_write_inode(path, parent_inode, &parent);
+        }
+    }
+
+    fclose(disk);
+    return -1;
+}
