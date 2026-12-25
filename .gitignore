@@ -31,3 +31,4 @@ storage/*.img
 /filesystem/test_free_blocks
 /filesystem/test_inode
 /filesystem/test_directory
+/filesystem/test_file
