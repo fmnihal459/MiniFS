@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "fs_bitmap.h"
+#include "fs_format.h"
 
 int main(void)
 {
@@ -12,6 +13,12 @@ int main(void)
 
     printf("MiniFS Block Allocator Test\n");
     printf("---------------------------\n");
+
+    if (fs_format_filesystem(path) != 0)
+{
+    printf("Filesystem formatting failed!\n");
+    return 1;
+}
 
     /* Allocate first block. */
     if (fs_allocate_block(path, &block1) != 0)

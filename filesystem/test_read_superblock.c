@@ -1,12 +1,21 @@
 #include <stdio.h>
 
 #include "fs_superblock.h"
+#include "fs_format.h"
 
 int main(void)
 {
     FSSuperblock sb;
 
-    if (fs_read_superblock("storage/virtual_disk.img", &sb) != 0)
+    const char *path = "storage/virtual_disk.img";
+
+if (fs_format_filesystem(path) != 0)
+{
+    printf("Filesystem formatting failed!\n");
+    return 1;
+}
+
+    if (fs_read_superblock(path, &sb) != 0)
     {
         printf("Superblock verification failed!\n");
         return 1;

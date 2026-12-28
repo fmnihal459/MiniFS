@@ -6,6 +6,7 @@
 #include "fs_inode.h"
 #include "fs_directory.h"
 #include "fs_superblock.h"
+#include "fs_format.h"
 
 int main(void)
 {
@@ -24,11 +25,17 @@ int main(void)
     printf("MiniFS File Operations Test\n");
     printf("---------------------------\n");
 
-    /* Initialize inode table */
-    if (fs_initialize_inode_table(path) != 0)
-        return 1;
+    if (fs_format_filesystem(path) != 0)
+{
+    printf("Filesystem formatting failed!\n");
+    return 1;
+}
 
-    printf("Inode table initialized!\n");
+    /* Format the entire filesystem */
+if (fs_format_filesystem(path) != 0)
+    return 1;
+
+printf("Filesystem formatted!\n");
 
     /* Create a file */
     if (fs_create_file(path, FS_ROOT_INODE,

@@ -3,6 +3,7 @@
 
 #include "fs_inode.h"
 #include "fs_superblock.h"
+#include "fs_format.h"
 
 int main(void)
 {
@@ -15,11 +16,11 @@ int main(void)
     printf("MiniFS Inode Management Test\n");
     printf("----------------------------\n");
 
-    /* Initialize inode table */
-    if (fs_initialize_inode_table(path) != 0)
+    /* Format the entire filesystem */
+    if (fs_format_filesystem(path) != 0)
         return 1;
 
-    printf("Inode table initialized successfully!\n");
+    printf("Filesystem formatted successfully!\n");
 
     /* Verify root inode */
     if (fs_read_inode(path, FS_ROOT_INODE, &inode) != 0)

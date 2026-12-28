@@ -3,12 +3,21 @@
 
 #include "fs_bitmap.h"
 #include "fs_config.h"
+#include "fs_format.h"
 
 int main(void)
 {
     uint8_t bitmap[FS_BLOCK_SIZE];
 
-    if (fs_read_bitmap("storage/virtual_disk.img", bitmap) != 0)
+    const char *path = "storage/virtual_disk.img";
+
+if (fs_format_filesystem(path) != 0)
+{
+    printf("Filesystem formatting failed!\n");
+    return 1;
+}
+
+    if (fs_read_bitmap(path, bitmap) != 0)
     {
         printf("Bitmap reading failed!\n");
         return 1;

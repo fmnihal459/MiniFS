@@ -3,6 +3,7 @@
 
 #include "fs_bitmap.h"
 #include "fs_superblock.h"
+#include "fs_format.h"
 
 int main(void)
 {
@@ -13,6 +14,12 @@ int main(void)
 
     printf("Free Block Counter Test\n");
     printf("-----------------------\n");
+
+    if (fs_format_filesystem(path) != 0)
+{
+    printf("Filesystem formatting failed!\n");
+    return 1;
+}
 
     if (fs_read_superblock(path, &sb) != 0)
         return 1;

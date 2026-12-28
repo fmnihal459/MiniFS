@@ -3,6 +3,7 @@
 
 #include "fs_directory.h"
 #include "fs_inode.h"
+#include "fs_format.h"
 
 int main(void)
 {
@@ -15,11 +16,11 @@ int main(void)
     printf("MiniFS Directory Management Test\n");
     printf("--------------------------------\n");
 
-    /* Initialize inode table */
-    if (fs_initialize_inode_table(path) != 0)
+    /* Format the entire filesystem */
+    if (fs_format_filesystem(path) != 0)
         return 1;
 
-    printf("Inode table initialized!\n");
+    printf("Filesystem formatted!\n");
 
     /* Create two inodes */
     if (fs_allocate_inode(path, FS_TYPE_FILE,
