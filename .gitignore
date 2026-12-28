@@ -33,3 +33,7 @@ storage/*.img
 /filesystem/test_directory
 /filesystem/test_file
 /filesystem/test_format
+/filesystem/test_indirect
+/filesystem/test_file_replacement
+/filesystem/test_double_indirect
+/filesystem/test_double_replacement
