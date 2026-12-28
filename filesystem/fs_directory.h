@@ -13,21 +13,18 @@ typedef struct
 
 } FSDirectoryEntry;
 
-_Static_assert(sizeof(FSDirectoryEntry) == 64,
-               "Directory entry must be exactly 64 bytes");
+_Static_assert(sizeof(FSDirectoryEntry) == 64, "Directory entry must be exactly 64 bytes");
 
-int fs_add_directory_entry(const char *path,
-                           uint32_t parent_inode,
-                           const char *name,
+int fs_add_directory_entry(const char *path, uint32_t parent_inode, const char *name,
                            uint32_t child_inode);
 
-int fs_find_directory_entry(const char *path,
-                            uint32_t parent_inode,
-                            const char *name,
+int fs_find_directory_entry(const char *path, uint32_t parent_inode, const char *name,
                             uint32_t *inode_out);
 
-int fs_remove_directory_entry(const char *path,
-                              uint32_t parent_inode,
-                              const char *name);
+int fs_remove_directory_entry(const char *path, uint32_t parent_inode, const char *name);
+
+int fs_is_inode_referenced(const char *path, uint32_t parent_inode, uint32_t child_inode);
+
+int fs_is_directory_empty(const char *path, uint32_t inode_num);
 
 #endif

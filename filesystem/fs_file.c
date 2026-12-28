@@ -9,10 +9,7 @@
 #include "fs_directory.h"
 #include "fs_config.h"
 
-int fs_create_file(const char *path,
-                   uint32_t parent_inode,
-                   const char *name,
-                   uint32_t *inode_out)
+int fs_create_file(const char *path, uint32_t parent_inode, const char *name, uint32_t *inode_out)
 {
     if (name == NULL || inode_out == NULL)
         return -1;
@@ -20,13 +17,11 @@ int fs_create_file(const char *path,
     uint32_t new_inode;
 
     /* Allocate an inode for the new file */
-    if (fs_allocate_inode(path, FS_TYPE_FILE,
-                          parent_inode, &new_inode) != 0)
+    if (fs_allocate_inode(path, FS_TYPE_FILE, parent_inode, &new_inode) != 0)
         return -1;
 
     /* Register the filename in the parent directory */
-    if (fs_add_directory_entry(path, parent_inode,
-                               name, new_inode) != 0)
+    if (fs_add_directory_entry(path, parent_inode, name, new_inode) != 0)
     {
         fs_free_inode(path, new_inode);
         return -1;
@@ -37,13 +32,9 @@ int fs_create_file(const char *path,
     return 0;
 }
 
-int fs_write_file(const char *path,
-                  uint32_t inode_num,
-                  const void *data,
-                  size_t size)
+int fs_write_file(const char *path, uint32_t inode_num, const void *data, size_t size)
 {
-    if (inode_num >= FS_INODE_COUNT ||
-        (size > 0 && data == NULL) ||
+    if (inode_num >= FS_INODE_COUNT || (size > 0 && data == NULL) ||
         size > FS_DIRECT_POINTERS * FS_BLOCK_SIZE)
         return -1;
 
@@ -73,8 +64,7 @@ int fs_write_file(const char *path,
 
         unsigned char buffer[FS_BLOCK_SIZE] = {0};
 
-        size_t chunk = remaining < FS_BLOCK_SIZE
-                       ? remaining : FS_BLOCK_SIZE;
+        size_t chunk = remaining < FS_BLOCK_SIZE ? remaining : FS_BLOCK_SIZE;
 
         memcpy(buffer, source, chunk);
 
@@ -85,8 +75,7 @@ int fs_write_file(const char *path,
 
         long offset = (long)block * FS_BLOCK_SIZE;
 
-        if (fseek(disk, offset, SEEK_SET) != 0 ||
-            fwrite(buffer, sizeof(buffer), 1, disk) != 1)
+        if (fseek(disk, offset, SEEK_SET) != 0 || fwrite(buffer, sizeof(buffer), 1, disk) != 1)
         {
             fclose(disk);
             goto cleanup;
@@ -119,8 +108,7 @@ int fs_write_file(const char *path,
     /* Release old data blocks */
     for (uint32_t i = 0; i < FS_DIRECT_POINTERS; i++)
     {
-        if (old_blocks[i] != 0 &&
-            fs_free_block(path, old_blocks[i]) != 0)
+        if (old_blocks[i] != 0 && fs_free_block(path, old_blocks[i]) != 0)
             return -1;
     }
 
@@ -134,10 +122,7 @@ cleanup:
     return -1;
 }
 
-int fs_read_file(const char *path,
-                 uint32_t inode_num,
-                 void *buffer,
-                 size_t buffer_size)
+int fs_read_file(const char *path, uint32_t inode_num, void *buffer, size_t buffer_size)
 {
     if (inode_num >= FS_INODE_COUNT || buffer == NULL)
         return -1;
@@ -150,8 +135,7 @@ int fs_read_file(const char *path,
     if (inode.type != FS_TYPE_FILE)
         return -1;
 
-    if (inode.size > buffer_size ||
-        inode.size > FS_DIRECT_POINTERS * FS_BLOCK_SIZE)
+    if (inode.size > buffer_size || inode.size > FS_DIRECT_POINTERS * FS_BLOCK_SIZE)
         return -1;
 
     FILE *disk = fopen(path, "rb");
@@ -170,13 +154,11 @@ int fs_read_file(const char *path,
             return -1;
         }
 
-        size_t chunk = remaining < FS_BLOCK_SIZE
-                       ? remaining : FS_BLOCK_SIZE;
+        size_t chunk = remaining < FS_BLOCK_SIZE ? remaining : FS_BLOCK_SIZE;
 
         long offset = (long)inode.direct[i] * FS_BLOCK_SIZE;
 
-        if (fseek(disk, offset, SEEK_SET) != 0 ||
-            fread(destination, 1, chunk, disk) != chunk)
+        if (fseek(disk, offset, SEEK_SET) != 0 || fread(destination, 1, chunk, disk) != chunk)
         {
             fclose(disk);
             return -1;
@@ -192,9 +174,7 @@ int fs_read_file(const char *path,
     return 0;
 }
 
-int fs_delete_file(const char *path,
-                   uint32_t parent_inode,
-                   const char *name)
+int fs_delete_file(const char *path, uint32_t parent_inode, const char *name)
 {
     if (name == NULL || name[0] == '\0')
         return -1;
@@ -202,8 +182,7 @@ int fs_delete_file(const char *path,
     uint32_t inode_num;
 
     /* Find the file */
-    if (fs_find_directory_entry(path, parent_inode,
-                                name, &inode_num) != 0)
+    if (fs_find_directory_entry(path, parent_inode, name, &inode_num) != 0)
         return -1;
 
     FSInode inode;
@@ -215,12 +194,25 @@ int fs_delete_file(const char *path,
     if (inode.type != FS_TYPE_FILE)
         return -1;
 
-    /* Release allocated data blocks */
+    /* Save old block pointers */
+    uint32_t old_blocks[FS_DIRECT_POINTERS];
+
+    memcpy(old_blocks, inode.direct, sizeof(old_blocks));
+
+    /* Clear inode block pointers */
+    memset(inode.direct, 0, sizeof(inode.direct));
+    inode.size = 0;
+    inode.modified_at = (uint64_t)time(NULL);
+
+    if (fs_write_inode(path, inode_num, &inode) != 0)
+        return -1;
+
+    /* Release old data blocks */
     for (uint32_t i = 0; i < FS_DIRECT_POINTERS; i++)
     {
-        if (inode.direct[i] != 0)
+        if (old_blocks[i] != 0)
         {
-            if (fs_free_block(path, inode.direct[i]) != 0)
+            if (fs_free_block(path, old_blocks[i]) != 0)
                 return -1;
         }
     }
