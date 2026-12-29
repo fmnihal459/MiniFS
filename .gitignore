@@ -37,3 +37,4 @@ storage/*.img
 /filesystem/test_file_replacement
 /filesystem/test_double_indirect
 /filesystem/test_double_replacement
+/filesystem/libminifs.so

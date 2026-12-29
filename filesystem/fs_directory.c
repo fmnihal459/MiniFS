@@ -344,6 +344,93 @@ int fs_is_directory_empty(const char *path, uint32_t inode_num)
     return 1;
 }
 
+
+int fs_list_directory(const char *path, uint32_t inode_num,
+                      FSDirectoryEntry *entries, uint32_t capacity,
+                      uint32_t *count_out)
+{
+    if (path == NULL || entries == NULL || count_out == NULL ||
+        inode_num >= FS_INODE_COUNT)
+        return -1;
+
+    *count_out = 0;
+
+    FSInode dir;
+
+    if (fs_read_inode(path, inode_num, &dir) != 0)
+        return -1;
+
+    if (dir.type != FS_TYPE_DIRECTORY ||
+        dir.size % sizeof(FSDirectoryEntry) != 0)
+        return -1;
+
+    uint32_t total_slots = dir.size / sizeof(FSDirectoryEntry);
+
+    if (total_slots > FS_DIRECT_POINTERS * FS_ENTRIES_PER_BLOCK)
+        return -1;
+
+    FILE *disk = fopen(path, "rb");
+
+    if (disk == NULL)
+        return -1;
+
+    for (uint32_t i = 0; i < total_slots; i++)
+    {
+        uint32_t block_index = i / FS_ENTRIES_PER_BLOCK;
+        uint32_t entry_index = i % FS_ENTRIES_PER_BLOCK;
+
+        uint32_t block_num = dir.direct[block_index];
+
+        if (block_num < FS_DATA_START_BLOCK ||
+            block_num >= FS_TOTAL_BLOCKS)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        FSDirectoryEntry entry;
+
+        long offset = (long)block_num * FS_BLOCK_SIZE +
+                      (long)entry_index * sizeof(FSDirectoryEntry);
+
+        if (fseek(disk, offset, SEEK_SET) != 0 ||
+            fread(&entry, sizeof(entry), 1, disk) != 1)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        if (entry.inode_num == UINT32_MAX)
+            continue;
+
+        if (entry.inode_num >= FS_INODE_COUNT ||
+            memchr(entry.name, '\0', sizeof(entry.name)) == NULL)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        if (*count_out >= capacity)
+        {
+            fclose(disk);
+            *count_out = 0;
+            return -1;
+        }
+
+        entries[*count_out] = entry;
+        (*count_out)++;
+    }
+
+    if (fclose(disk) != 0)
+    {
+        *count_out = 0;
+        return -1;
+    }
+
+    return 0;
+}
+
+
 int fs_is_inode_referenced(const char *path, uint32_t parent_inode, uint32_t child_inode)
 {
     if (path == NULL || parent_inode >= FS_INODE_COUNT || child_inode >= FS_INODE_COUNT)

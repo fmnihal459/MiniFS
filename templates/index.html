@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniFS - Virtual File System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #111827;
+            color: white;
+            padding: 22px 7%;
+        }
+
+        header h1 {
+            font-size: 26px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            font-size: 22px;
+        }
+
+        button, .button {
+            border: none;
+            border-radius: 6px;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .danger {
+            background: #dc2626;
+            color: white;
+        }
+
+        .secondary {
+            background: #e5e7eb;
+            color: #1f2937;
+        }
+
+        .format-form {
+            display: inline;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .create-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input[name="name"] {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .file-list {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .file-list th,
+        .file-list td {
+            text-align: left;
+            padding: 14px 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .file-list th {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .file-name {
+            font-weight: 600;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .file-actions form {
+            display: inline;
+        }
+
+        .flash {
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty {
+            padding: 35px;
+            text-align: center;
+            color: #6b7280;
+        }
+
+        .breadcrumb {
+            margin-bottom: 18px;
+            color: #6b7280;
+        }
+
+        .breadcrumb a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        @media (max-width: 650px) {
+            .file-list th:nth-child(3),
+            .file-list td:nth-child(3) {
+                display: none;
+            }
+
+            .file-actions {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>MiniFS</h1>
+    <p>A browser-based virtual file system built with C, Python and Flask</p>
+</header>
+
+<main>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if error %}
+        <div class="flash error">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <div class="toolbar">
+        <div>
+            <h2>File Manager</h2>
+            <p>Current directory inode: {{ directory_inode }}</p>
+        </div>
+
+        <form
+            class="format-form"
+            action="{{ url_for('format_filesystem') }}"
+            method="POST"
+            onsubmit="return confirm('Formatting will erase all filesystem data. Continue?');"
+        >
+            <button class="danger" type="submit">
+                Format Filesystem
+            </button>
+        </form>
+    </div>
+
+    <div class="breadcrumb">
+        <a href="{{ url_for('index') }}">Root Directory</a>
+
+        {% if directory_inode != 0 %}
+            / Directory inode {{ directory_inode }}
+        {% endif %}
+    </div>
+
+    <section class="panel">
+        <h2 style="margin-bottom: 18px;">Create New Item</h2>
+
+        <form class="create-form" action="{{ url_for('create_item') }}" method="POST">
+
+            <input
+                type="text"
+                name="name"
+                placeholder="Enter file or folder name"
+                maxlength="59"
+                required
+            >
+
+            <select name="type">
+                <option value="file">File</option>
+                <option value="directory">Folder</option>
+            </select>
+
+            <input
+                type="hidden"
+                name="parent_inode"
+                value="{{ directory_inode }}"
+            >
+
+            <button class="primary" type="submit">
+                Create
+            </button>
+
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Directory Contents</h2>
+
+        {% if entries %}
+
+            <table class="file-list">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Size</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for entry in entries %}
+                        <tr>
+                            <td class="file-name">
+                                {% if entry.type == "directory" %}
+                                    <a href="{{ url_for('index', dir=entry.inode) }}">
+                                        📁 {{ entry.name }}
+                                    </a>
+                                {% else %}
+                                    📄 {{ entry.name }}
+                                {% endif %}
+                            </td>
+
+                            <td>{{ entry.type }}</td>
+
+                            <td>{{ entry.size }} bytes</td>
+
+                            <td>
+                                <div class="file-actions">
+
+                                    {% if entry.type == "file" %}
+                                        <a
+                                            class="button primary"
+                                            href="{{ url_for('edit_file', inode_num=entry.inode) }}"
+                                        >
+                                            Open
+                                        </a>
+
+                                        <form
+                                            action="{{ url_for(
+                                                'delete_file',
+                                                parent_inode=directory_inode,
+                                                inode_num=entry.inode
+                                            ) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('Delete this file?');"
+                                        >
+                                            <button class="danger" type="submit">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <a
+                                            class="button secondary"
+                                            href="{{ url_for('index', dir=entry.inode) }}"
+                                        >
+                                            Open Folder
+                                        </a>
+                                    {% endif %}
+
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% else %}
+            <div class="empty">
+                This directory is empty.
+            </div>
+        {% endif %}
+
+    </section>
+
+</main>
+
+</body>
+</html>

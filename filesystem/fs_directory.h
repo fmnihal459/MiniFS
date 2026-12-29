@@ -21,6 +21,10 @@ int fs_add_directory_entry(const char *path, uint32_t parent_inode, const char *
 int fs_find_directory_entry(const char *path, uint32_t parent_inode, const char *name,
                             uint32_t *inode_out);
 
+int fs_list_directory(const char *path, uint32_t inode_num,
+                      FSDirectoryEntry *entries, uint32_t capacity,
+                      uint32_t *count_out);
+
 int fs_remove_directory_entry(const char *path, uint32_t parent_inode, const char *name);
 
 int fs_is_inode_referenced(const char *path, uint32_t parent_inode, uint32_t child_inode);
