@@ -4,187 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>MiniFS - Virtual File System</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #f3f4f6;
-            color: #1f2937;
-            min-height: 100vh;
-        }
-
-        header {
-            background: #111827;
-            color: white;
-            padding: 22px 7%;
-        }
-
-        header h1 {
-            font-size: 26px;
-            margin-bottom: 5px;
-        }
-
-        header p {
-            color: #9ca3af;
-            font-size: 14px;
-        }
-
-        main {
-            max-width: 1050px;
-            margin: 35px auto;
-            padding: 0 20px;
-        }
-
-        .toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-
-        h2 {
-            font-size: 22px;
-        }
-
-        button, .button {
-            border: none;
-            border-radius: 6px;
-            padding: 10px 15px;
-            cursor: pointer;
-            font-size: 14px;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .primary {
-            background: #2563eb;
-            color: white;
-        }
-
-        .danger {
-            background: #dc2626;
-            color: white;
-        }
-
-        .secondary {
-            background: #e5e7eb;
-            color: #1f2937;
-        }
-
-        .format-form {
-            display: inline;
-        }
-
-        .panel {
-            background: white;
-            border-radius: 10px;
-            padding: 22px;
-            margin-bottom: 22px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        }
-
-        .create-form {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        input, select {
-            padding: 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-
-        input[name="name"] {
-            flex: 1;
-            min-width: 180px;
-        }
-
-        .file-list {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-
-        .file-list th,
-        .file-list td {
-            text-align: left;
-            padding: 14px 10px;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .file-list th {
-            color: #6b7280;
-            font-size: 13px;
-        }
-
-        .file-name {
-            font-weight: 600;
-        }
-
-        .file-actions {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
-
-        .file-actions form {
-            display: inline;
-        }
-
-        .flash {
-            padding: 12px 15px;
-            border-radius: 6px;
-            margin-bottom: 15px;
-        }
-
-        .success {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .error {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .empty {
-            padding: 35px;
-            text-align: center;
-            color: #6b7280;
-        }
-
-        .breadcrumb {
-            margin-bottom: 18px;
-            color: #6b7280;
-        }
-
-        .breadcrumb a {
-            color: #2563eb;
-            text-decoration: none;
-        }
-
-        @media (max-width: 650px) {
-            .file-list th:nth-child(3),
-            .file-list td:nth-child(3) {
-                display: none;
-            }
-
-            .file-actions {
-                flex-wrap: wrap;
-            }
-        }
-    </style>
+    <script
+        src="{{ url_for('static', filename='js/main.js') }}"
+        defer
+    ></script>
 </head>
 
 <body>
@@ -220,7 +51,7 @@
             class="format-form"
             action="{{ url_for('format_filesystem') }}"
             method="POST"
-            onsubmit="return confirm('Formatting will erase all filesystem data. Continue?');"
+            data-confirm="Formatting will erase all filesystem data. Continue?"
         >
             <button class="danger" type="submit">
                 Format Filesystem
@@ -237,9 +68,13 @@
     </div>
 
     <section class="panel">
-        <h2 style="margin-bottom: 18px;">Create New Item</h2>
+        <h2 class="create-heading">Create New Item</h2>
 
-        <form class="create-form" action="{{ url_for('create_item') }}" method="POST">
+        <form
+            class="create-form"
+            action="{{ url_for('create_item') }}"
+            method="POST"
+        >
 
             <input
                 type="text"
@@ -305,7 +140,11 @@
                                     {% if entry.type == "file" %}
                                         <a
                                             class="button primary"
-                                            href="{{ url_for('edit_file', inode_num=entry.inode) }}"
+                                            href="{{ url_for(
+                                                'edit_file',
+                                                inode_num=entry.inode,
+                                                parent_inode=directory_inode
+                                            ) }}"
                                         >
                                             Open
                                         </a>
@@ -317,9 +156,12 @@
                                                 inode_num=entry.inode
                                             ) }}"
                                             method="POST"
-                                            onsubmit="return confirm('Delete this file?');"
+                                            data-confirm="Delete this file?"
                                         >
-                                            <button class="danger" type="submit">
+                                            <button
+                                                class="danger"
+                                                type="submit"
+                                            >
                                                 Delete
                                             </button>
                                         </form>
@@ -331,7 +173,38 @@
                                             Open Folder
                                         </a>
                                     {% endif %}
+                                                                         <form
+                                        class="rename-form"
+                                        action="{{ url_for('rename_item') }}"
+                                        method="POST"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="parent_inode"
+                                            value="{{ directory_inode }}"
+                                        >
 
+                                        <input
+                                            type="hidden"
+                                            name="inode_num"
+                                            value="{{ entry.inode }}"
+                                        >
+
+                                        <input
+                                            type="text"
+                                            name="new_name"
+                                            placeholder="New name"
+                                            maxlength="59"
+                                            required
+                                        >
+
+                                        <button
+                                            class="secondary"
+                                            type="submit"
+                                        >
+                                            Rename
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

@@ -140,6 +140,15 @@ class MiniFS:
         ]
         self.lib.fs_add_directory_entry.restype = ctypes.c_int
 
+        # Rename directory entry
+        self.lib.fs_rename_directory_entry.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_uint32,
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+        ]
+        self.lib.fs_rename_directory_entry.restype = ctypes.c_int
+
         # List directory
         self.lib.fs_list_directory.argtypes = [
             ctypes.c_char_p,
@@ -168,7 +177,19 @@ class MiniFS:
         return True
 
     def create_file(self, name, parent_inode=0):
-        """Create a file and return its inode number."""
+        """Create a text file and return its inode number."""
+
+        if not isinstance(name, str) or not name.endswith(".txt"):
+            raise ValueError("Only .txt files are supported.")
+
+        if (
+            not name
+            or len(name.encode("utf-8")) > 59
+            or "/" in name
+            or "\0" in name
+        ):
+            raise ValueError("Invalid filename.")
+
         inode = ctypes.c_uint32()
 
         result = self.lib.fs_create_file(
@@ -283,6 +304,48 @@ class MiniFS:
 
         if result != 0:
             raise RuntimeError(f"Failed to delete file: {name}")
+
+        return True
+
+
+    def rename_entry(self, old_name, new_name, parent_inode=0):
+        """Rename a file or directory inside its parent directory."""
+
+        for name in (old_name, new_name):
+            if (
+                not isinstance(name, str)
+                or not name
+                or len(name.encode("utf-8")) > 59
+                or "/" in name
+                or "\0" in name
+            ):
+                raise ValueError("Invalid filename.")
+
+        entries = self.list_directory(parent_inode)
+
+        target = next(
+            (entry for entry in entries if entry["name"] == old_name),
+            None,
+        )
+
+        if target is None:
+            raise RuntimeError(f"Entry not found: {old_name}")
+
+        if target["type"] == "file" and not new_name.endswith(".txt"):
+            raise ValueError("Only .txt files are supported.")
+
+        result = self.lib.fs_rename_directory_entry(
+            self._disk_path(),
+            parent_inode,
+            old_name.encode("utf-8"),
+            new_name.encode("utf-8"),
+        )
+
+        if result != 0:
+            raise RuntimeError(
+                f"Failed to rename '{old_name}' to '{new_name}'. "
+                "The entry may not exist or the new name may already be in use."
+            )
 
         return True
 

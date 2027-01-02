@@ -4,102 +4,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Edit File - MiniFS</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #f3f4f6;
-            color: #1f2937;
-            padding: 35px 20px;
-        }
-
-        main {
-            max-width: 950px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-        }
-
-        h1 {
-            margin-bottom: 10px;
-        }
-
-        p {
-            color: #6b7280;
-            margin-bottom: 20px;
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 450px;
-            resize: vertical;
-            padding: 15px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-family: monospace;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        button, a {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 11px 17px;
-            border: none;
-            border-radius: 6px;
-            text-decoration: none;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        button {
-            background: #2563eb;
-            color: white;
-        }
-
-        a {
-            background: #e5e7eb;
-            color: #1f2937;
-        }
-
-        .flash {
-            padding: 12px;
-            background: #dcfce7;
-            color: #166534;
-            border-radius: 6px;
-            margin-bottom: 15px;
-        }
-    </style>
+    <script
+        src="{{ url_for('static', filename='js/main.js') }}"
+        defer
+    ></script>
 </head>
 
-<body>
+<body class="editor-page">
 
-<main>
+<main class="editor-main">
+
     <h1>MiniFS Text Editor</h1>
 
     <p>Editing inode: {{ inode_num }}</p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="flash">{{ message }}</div>
+            <div class="flash {{ category }}">
+                {{ message }}
+            </div>
         {% endfor %}
     {% endwith %}
 
     <form method="POST">
-        <textarea name="content" spellcheck="false">{{ content }}</textarea>
+    <input
+        type="hidden"
+        name="parent_inode"
+        value="{{ parent_inode }}"
+    >
+        <textarea
+            class="file-editor"
+            name="content"
+            spellcheck="false"
+        >{{ content }}</textarea>
 
-        <br>
+        <div class="editor-actions">
+            <button type="submit">Save Changes</button>
 
-        <button type="submit">Save Changes</button>
-
-        <a href="{{ url_for('index') }}">Back to File Manager</a>
+            <a href="{{ url_for('index', dir=parent_inode) }}">
+                    Back to File Manager
+                </a>
+        </div>
     </form>
+
 </main>
 
 </body>

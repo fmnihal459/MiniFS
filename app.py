@@ -71,7 +71,7 @@ def create_item():
     try:
         if item_type == "file":
             fs.create_file(name, parent_inode)
-            flash(f"File '{name}' created.", "success")
+            flash(f"Text file '{name}' created.", "success")
 
         elif item_type == "directory":
             fs.create_directory(name, parent_inode)
@@ -86,12 +86,77 @@ def create_item():
     return redirect(url_for("index", dir=parent_inode))
 
 
+@app.route("/rename", methods=["POST"])
+def rename_item():
+    parent_inode = request.form.get(
+        "parent_inode", default=0, type=int
+    )
+    inode_num = request.form.get(
+        "inode_num", type=int
+    )
+    new_name = request.form.get("new_name", "").strip()
+
+    if inode_num is None or not new_name:
+        flash("Please provide a valid name.", "error")
+        return redirect(url_for("index", dir=parent_inode))
+
+    try:
+        entries = fs.list_directory(parent_inode)
+
+        target = next(
+            (
+                entry for entry in entries
+                if entry["inode"] == inode_num
+            ),
+            None,
+        )
+
+        if target is None:
+            abort(404)
+
+        old_name = target["name"]
+
+        fs.rename_entry(
+            old_name,
+            new_name,
+            parent_inode=parent_inode,
+        )
+
+        flash(
+            f"'{old_name}' renamed to '{new_name}'.",
+            "success",
+        )
+
+    except (RuntimeError, ValueError) as error:
+        flash(str(error), "error")
+
+    return redirect(url_for("index", dir=parent_inode))
+
+
+
 @app.route("/edit/<int:inode_num>", methods=["GET", "POST"])
 def edit_file(inode_num):
-    try:
-        inode = fs._read_inode(inode_num)
+    parent_inode = request.values.get(
+        "parent_inode",
+        default=0,
+        type=int,
+    )
 
-        if inode.type != FS_TYPE_FILE:
+    try:
+        entries = fs.list_directory(parent_inode)
+
+        file_entry = next(
+            (
+                entry for entry in entries
+                if entry["inode"] == inode_num
+            ),
+            None,
+        )
+
+        if file_entry is None or file_entry["type"] != "file":
+            abort(404)
+
+        if not file_entry["name"].endswith(".txt"):
             abort(404)
 
         if request.method == "POST":
@@ -99,23 +164,23 @@ def edit_file(inode_num):
             fs.write_file(inode_num, content)
 
             flash("File saved successfully.", "success")
-            return redirect(url_for("edit_file", inode_num=inode_num))
 
         content = fs.read_file(inode_num).decode("utf-8")
 
         return render_template(
             "edit.html",
             inode_num=inode_num,
+            parent_inode=parent_inode,
             content=content,
         )
 
     except UnicodeDecodeError:
         flash("This file is not valid UTF-8 text.", "error")
-        return redirect(url_for("index"))
+        return redirect(url_for("index", dir=parent_inode))
 
     except RuntimeError as error:
         flash(str(error), "error")
-        return redirect(url_for("index"))
+        return redirect(url_for("index", dir=parent_inode))
 
 
 @app.route(
