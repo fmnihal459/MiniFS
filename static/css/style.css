@@ -1,0 +1,432 @@
+
+/* ========================================
+   Theme Colors
+======================================== */
+
+:root {
+    --primary: #302033;
+    --primary-hover: #452B49;
+
+    --secondary: #302033;
+    --secondary-hover: #452B49;
+
+    --white: #FFFFFF;
+
+    --background: #F3F4F6;
+    --text: #29212D;
+    --muted: #786C7B;
+    --border: #E1E4E8;
+
+    --success-bg: #DCFCE7;
+    --success-text: #166534;
+
+    --danger: #DC2626;
+    --danger-hover: #B91C1C;
+}
+
+/* ========================================
+   Global Styles
+======================================== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+/* ========================================
+   Header
+======================================== */
+
+header {
+    background: var(--secondary);
+    color: var(--white);
+    padding: 22px 7%;
+}
+
+header h1 {
+    font-size: 26px;
+    margin-bottom: 5px;
+}
+
+header p {
+    color: #D8C9DB;
+    font-size: 14px;
+}
+
+/* ========================================
+   Main Layout
+======================================== */
+
+main {
+    max-width: 1050px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+h2 {
+    font-size: 22px;
+}
+
+.breadcrumb {
+    margin-bottom: 18px;
+    color: var(--muted);
+}
+
+.breadcrumb a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+}
+
+/* ========================================
+   Buttons
+======================================== */
+
+button,
+.button {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 15px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.2s ease;
+}
+
+.primary {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.primary:hover {
+    background: var(--primary-hover);
+}
+
+.danger {
+    background: var(--danger);
+    color: var(--white);
+}
+
+.danger:hover {
+    background: var(--danger-hover);
+}
+
+.secondary {
+    background: var(--secondary);
+    color: var(--white);
+}
+
+.secondary:hover {
+    background: var(--secondary-hover);
+}
+
+/* ========================================
+   Panels and Forms
+======================================== */
+
+.format-form {
+    display: inline;
+}
+
+.panel {
+    background: var(--white);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(48, 32, 51, 0.06);
+}
+
+.create-heading {
+    margin-bottom: 18px;
+}
+
+.create-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+input,
+select {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--white);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+input[name="name"] {
+    flex: 1;
+    min-width: 180px;
+}
+
+/* ========================================
+   Directory Listing
+======================================== */
+
+.file-list {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.file-list th,
+.file-list td {
+    text-align: left;
+    padding: 14px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.file-list th {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.file-list td a:not(.button) {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.file-list td a:not(.button):hover {
+    text-decoration: underline;
+}
+
+.file-name {
+    font-weight: 600;
+}
+
+.file-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.file-actions form {
+    display: inline;
+}
+
+.rename-form {
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+}
+
+.rename-form input {
+    width: 125px;
+    min-width: 0;
+    padding: 9px;
+}
+
+.rename-form button {
+    white-space: nowrap;
+}
+
+.empty {
+    padding: 35px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ========================================
+   Flash Messages
+======================================== */
+
+.flash {
+    padding: 12px 15px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
+.success {
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.error {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+/* ========================================
+   Text Editor
+======================================== */
+
+.editor-page {
+    padding: 35px 20px;
+}
+
+.editor-main {
+    max-width: 950px;
+    margin: auto;
+    background: var(--white);
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(48, 32, 51, 0.06);
+}
+
+.editor-main h1 {
+    margin-bottom: 10px;
+}
+
+.editor-main p {
+    color: var(--muted);
+    margin-bottom: 20px;
+}
+
+.file-editor {
+    display: block;
+    width: 100%;
+    min-height: 450px;
+    resize: vertical;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--white);
+}
+
+.editor-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.editor-main button,
+.editor-main a {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 11px 17px;
+    border: none;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.editor-main button {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.editor-main button:hover {
+    background: var(--primary-hover);
+}
+
+.editor-main a {
+    background: var(--secondary);
+    color: var(--white);
+}
+
+.editor-main a:hover {
+    background: var(--secondary-hover);
+}
+
+/* ========================================
+   Confirmation Modal
+======================================== */
+
+.confirm-dialog {
+    border: none;
+    border-radius: 12px;
+    padding: 0;
+    width: min(420px, calc(100% - 32px));
+    margin: auto;
+    box-shadow: 0 15px 40px rgba(48, 32, 51, 0.25);
+}
+
+.confirm-dialog::backdrop {
+    background: rgba(48, 32, 51, 0.6);
+    backdrop-filter: blur(3px);
+}
+
+.confirm-content {
+    padding: 28px;
+    text-align: center;
+    background: var(--white);
+    color: var(--text);
+}
+
+.confirm-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 15px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #FCE7F3;
+    color: var(--primary);
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.confirm-content h2 {
+    margin-bottom: 10px;
+    font-size: 21px;
+    color: var(--secondary);
+}
+
+.confirm-message {
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 25px;
+}
+
+.confirm-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.confirm-actions button {
+    padding: 11px 17px;
+}
+
+/* ========================================
+   Responsive Layout
+======================================== */
+
+@media (max-width: 650px) {
+    .file-list th:nth-child(3),
+    .file-list td:nth-child(3) {
+        display: none;
+    }
+
+    .file-actions {
+        flex-wrap: wrap;
+    }
+}

@@ -27,6 +27,9 @@ int fs_list_directory(const char *path, uint32_t inode_num,
 
 int fs_remove_directory_entry(const char *path, uint32_t parent_inode, const char *name);
 
+int fs_rename_directory_entry(const char *path, uint32_t parent_inode,
+                              const char *old_name, const char *new_name);
+
 int fs_is_inode_referenced(const char *path, uint32_t parent_inode, uint32_t child_inode);
 
 int fs_is_directory_empty(const char *path, uint32_t inode_num);

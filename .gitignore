@@ -38,3 +38,5 @@ storage/*.img
 /filesystem/test_double_indirect
 /filesystem/test_double_replacement
 /filesystem/libminifs.so
+/filesystem/test_rename
+/filesystem/test_rename.img

@@ -214,6 +214,120 @@ int fs_find_directory_entry(const char *path, uint32_t parent_inode, const char 
     return -1;
 }
 
+
+int fs_rename_directory_entry(const char *path, uint32_t parent_inode,
+                              const char *old_name, const char *new_name)
+{
+    if (path == NULL || old_name == NULL || new_name == NULL ||
+        old_name[0] == '\0' || new_name[0] == '\0' ||
+        strlen(old_name) > FS_MAX_FILENAME ||
+        strlen(new_name) > FS_MAX_FILENAME ||
+        strchr(old_name, '/') != NULL ||
+        strchr(new_name, '/') != NULL ||
+        parent_inode >= FS_INODE_COUNT)
+        return -1;
+
+    FSInode parent;
+
+    if (fs_read_inode(path, parent_inode, &parent) != 0)
+        return -1;
+
+    if (parent.type != FS_TYPE_DIRECTORY ||
+        parent.size % sizeof(FSDirectoryEntry) != 0)
+        return -1;
+
+    uint32_t total_slots = parent.size / sizeof(FSDirectoryEntry);
+
+    if (total_slots > FS_DIRECT_POINTERS * FS_ENTRIES_PER_BLOCK)
+        return -1;
+
+    FILE *disk = fopen(path, "r+b");
+
+    if (disk == NULL)
+        return -1;
+
+    long target_offset = -1;
+    FSDirectoryEntry target_entry = {0};
+    int found_old = 0;
+    int duplicate = 0;
+
+    for (uint32_t i = 0; i < total_slots; i++)
+    {
+        uint32_t block_index = i / FS_ENTRIES_PER_BLOCK;
+        uint32_t entry_index = i % FS_ENTRIES_PER_BLOCK;
+
+        uint32_t block_num = parent.direct[block_index];
+
+        if (block_num < FS_DATA_START_BLOCK ||
+            block_num >= FS_TOTAL_BLOCKS)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        long offset = (long)block_num * FS_BLOCK_SIZE +
+                      (long)entry_index * sizeof(FSDirectoryEntry);
+
+        FSDirectoryEntry entry;
+
+        if (fseek(disk, offset, SEEK_SET) != 0 ||
+            fread(&entry, sizeof(entry), 1, disk) != 1)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        if (entry.inode_num == UINT32_MAX)
+            continue;
+
+        if (entry.inode_num >= FS_INODE_COUNT ||
+            memchr(entry.name, '\0', sizeof(entry.name)) == NULL)
+        {
+            fclose(disk);
+            return -1;
+        }
+
+        if (strcmp(entry.name, old_name) == 0)
+        {
+            target_offset = offset;
+            target_entry = entry;
+            found_old = 1;
+            continue;
+        }
+
+        if (strcmp(entry.name, new_name) == 0)
+            duplicate = 1;
+    }
+
+    if (fclose(disk) != 0)
+        return -1;
+
+    if (!found_old || duplicate)
+        return -1;
+
+    memset(target_entry.name, 0, sizeof(target_entry.name));
+    strcpy(target_entry.name, new_name);
+
+    disk = fopen(path, "r+b");
+
+    if (disk == NULL)
+        return -1;
+
+    if (fseek(disk, target_offset, SEEK_SET) != 0 ||
+        fwrite(&target_entry, sizeof(target_entry), 1, disk) != 1)
+    {
+        fclose(disk);
+        return -1;
+    }
+
+    if (fclose(disk) != 0)
+        return -1;
+
+    parent.modified_at = (uint64_t)time(NULL);
+
+    return fs_write_inode(path, parent_inode, &parent);
+}
+
 int fs_remove_directory_entry(const char *path, uint32_t parent_inode, const char *name)
 {
     if (name == NULL || name[0] == '\0' || parent_inode >= FS_INODE_COUNT)
